@@ -3,6 +3,28 @@
 複数の `.unitypackage` を、並べた順にまとめてインポートする Unity エディタ拡張です。
 アバター改変を始めるときのように、アバター・衣装・ギミックなどをたくさん読み込む場面で、1 つずつ Import ボタンを押す手間を省きます。
 
+## 入れ方
+
+**ALCOM / VCC**
+
+Packages → Add Repository に、次のどちらかを追加して、Batch Package Importer を入れます。
+
+```
+https://monakalabo.github.io/vpm/index.json
+```
+
+(MonakaLabo のパッケージ全部のリスト)
+
+```
+https://monakalabo.github.io/vpm/pkg/com.monakalabo.batch-importer.json
+```
+
+(このツールだけのリスト)
+
+**unitypackage**
+
+[Releases](https://github.com/MonakaLabo/UnityPackageBatchImporter/releases) の `BatchImporter_<version>.unitypackage` を読み込むと、`Assets/MonakaLabo/BatchImporter/` に入ります。
+
 ## 使い方
 
 1. メニューの `Tools/MonakaLabo/Batch Importer` でウィンドウを開きます。

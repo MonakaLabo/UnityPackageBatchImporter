@@ -1,0 +1,55 @@
+name: Release
+
+# Push a tag like v0.1.0 (must match package.json "version") to publish a release.
+# Assets:
+#   com.monakalabo.batch-importer-<version>.zip  … VPM (ALCOM/VCC). The listing in MonakaLabo/vpm collects it.
+#   package.json                                 … for the VPM listing
+#   BatchImporter_<version>.unitypackage         … import into Assets/MonakaLabo/BatchImporter (for people without ALCOM)
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  PKG_ID: com.monakalabo.batch-importer
+  PKG_DIR: Packages/com.monakalabo.batch-importer
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check version matches tag
+        id: ver
+        run: |
+          VERSION=$(jq -r .version "$PKG_DIR/package.json")
+          TAG="${GITHUB_REF_NAME#v}"
+          if [ "$VERSION" != "$TAG" ]; then
+            echo "package.json version ($VERSION) does not match tag ($TAG)"; exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build zip and unitypackage
+        run: |
+          mkdir -p dist
+          V="${{ steps.ver.outputs.version }}"
+          (cd "$PKG_DIR" && zip -r -q "$GITHUB_WORKSPACE/dist/$PKG_ID-$V.zip" .)
+          cp "$PKG_DIR/package.json" dist/package.json
+          python3 Tools/build_unitypackage.py "dist/BatchImporter_$V.unitypackage"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ steps.ver.outputs.version }}"
+          PRE=""
+          case "$V" in 0.*|*-*) PRE="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.unitypackage dist/package.json \
+            --title "Batch Package Importer $V" --generate-notes $PRE
