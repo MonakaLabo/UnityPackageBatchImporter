@@ -62,6 +62,8 @@ namespace MonakaLabo.BatchImporter
         void OnGUI()
         {
             var running = BatchImportRunner.Running;
+            // ウィンドウのどこにドロップしてもよい(リストなどに先に取られないよう、最初に受け取る)
+            HandleDrop(new Rect(0, 0, position.width, position.height), running);
 
             JapaneseLabel.Draw("unitypackage やフォルダをドロップして並べ、上から順にまとめてインポートします。インポートの確認の画面は出ません(中身は全部インポートします)。", position.width);
             EditorGUILayout.Space(4);
@@ -103,8 +105,6 @@ namespace MonakaLabo.BatchImporter
                 List().DoLayoutList();
                 EditorGUILayout.EndScrollView();
             }
-
-            HandleDrop(new Rect(0, 0, position.width, position.height), running);
 
             EditorGUILayout.Space(4);
             using (new EditorGUILayout.HorizontalScope())
@@ -148,6 +148,7 @@ namespace MonakaLabo.BatchImporter
             if (e.type != EventType.DragUpdated && e.type != EventType.DragPerform) return;
             if (!area.Contains(e.mousePosition)) return;
             var paths = DragAndDrop.paths ?? Array.Empty<string>();
+            if (paths.Length == 0) return; // ファイルではないドラッグ(リストの並べ替えなど)は邪魔しない
             var ok = !running && paths.Any(p => Directory.Exists(p) || p.EndsWith(".unitypackage", StringComparison.OrdinalIgnoreCase));
             DragAndDrop.visualMode = ok ? DragAndDropVisualMode.Copy : DragAndDropVisualMode.Rejected;
             if (ok && e.type == EventType.DragPerform)
@@ -164,8 +165,8 @@ namespace MonakaLabo.BatchImporter
             if (_list != null && _list.list == entries) return _list;
             _list = new ReorderableList(entries, typeof(Entry), true, true, false, true)
             {
-                drawHeaderCallback = r => EditorGUI.LabelField(r, entries.Count == 0 ? "ここに unitypackage やフォルダをドロップ" : $"unitypackage({entries.Count} 個、上から順にインポート)"),
-                drawNoneElementCallback = r => EditorGUI.LabelField(r, "まだ何も並んでいません", EditorStyles.centeredGreyMiniLabel),
+                drawHeaderCallback = r => EditorGUI.LabelField(r, entries.Count == 0 ? "unitypackage やフォルダを、ウィンドウのどこかにドロップ" : $"unitypackage({entries.Count} 個、上から順にインポート)"),
+                drawNoneElementCallback = r => EditorGUI.LabelField(r, "まだ何も並んでいません(ウィンドウにドロップして並べます)", EditorStyles.centeredGreyMiniLabel),
                 elementHeight = EditorGUIUtility.singleLineHeight + 4,
                 drawElementCallback = DrawEntry,
             };
