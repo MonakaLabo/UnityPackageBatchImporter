@@ -1,0 +1,6 @@
+{
+    "name": "AvmpTest.BatchImporter",
+    "references": ["MonakaLabo.BatchImporter.Editor"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

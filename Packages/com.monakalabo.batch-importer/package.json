@@ -1,0 +1,15 @@
+{
+  "name": "com.monakalabo.batch-importer",
+  "displayName": "Batch Package Importer",
+  "version": "0.1.0",
+  "unity": "2022.3",
+  "description": "Import many .unitypackage files in one go, in the order you choose, without clicking Import for each one.",
+  "author": {
+    "name": "MonakaLabo",
+    "url": "https://github.com/MonakaLabo"
+  },
+  "license": "MIT",
+  "licensesUrl": "https://github.com/MonakaLabo/UnityPackageBatchImporter/blob/main/LICENSE",
+  "url": "",
+  "keywords": ["unitypackage", "Import", "Editor", "VRChat"]
+}
