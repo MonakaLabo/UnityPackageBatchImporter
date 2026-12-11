@@ -34,6 +34,16 @@ namespace MonakaLabo.BatchImporter
         }
 
         void OnEnable() => BatchImportRunner.Changed += Repaint;
+
+        double _nextRepaint;
+
+        // 実行中は経過時間を進めるため、ときどき描き直す
+        void Update()
+        {
+            if (!BatchImportRunner.Running || EditorApplication.timeSinceStartup < _nextRepaint) return;
+            _nextRepaint = EditorApplication.timeSinceStartup + 0.2;
+            Repaint();
+        }
         void OnDisable() => BatchImportRunner.Changed -= Repaint;
 
         /// <summary>並べる。unitypackage でないもの、既に並んでいるものは飛ばす。足した数を返す。</summary>
@@ -115,12 +125,14 @@ namespace MonakaLabo.BatchImporter
                     var items = BatchImportRunner.Items;
                     var finished = items.Count(i => i.status != ImportStatus.Waiting && i.status != ImportStatus.Importing);
                     var now = items.FirstOrDefault(i => i.status == ImportStatus.Importing);
-                    EditorGUILayout.LabelField($"インポート中… {finished} / {items.Count}" + (now != null ? $"  {now.Name}" : ""));
+                    EditorGUILayout.LabelField($"インポート中… {finished} / {items.Count}  経過 {BatchImportRunner.FormatSeconds(BatchImportRunner.TotalSeconds)}" + (now != null ? $"  ({now.Name})" : ""));
                     if (GUILayout.Button("中止", GUILayout.Width(80), GUILayout.Height(26))) BatchImportRunner.Stop();
                 }
                 else
                 {
-                    GUILayout.FlexibleSpace();
+                    var last = BatchImportRunner.TotalSeconds;
+                    if (last >= 0) EditorGUILayout.LabelField($"前回: {BatchImportRunner.Items.Count(i => i.status == ImportStatus.Done)} 個、合計 {BatchImportRunner.FormatSeconds(last)}");
+                    else GUILayout.FlexibleSpace();
                     using (new EditorGUI.DisabledScope(count == 0))
                     {
                         if (GUILayout.Button($"まとめてインポート({count} 個)", GUILayout.Width(220), GUILayout.Height(26))) StartImport();
@@ -181,7 +193,7 @@ namespace MonakaLabo.BatchImporter
             e.enabled = EditorGUI.Toggle(new Rect(r.x, r.y, 18, r.height), e.enabled);
 
             var result = BatchImportRunner.ResultOf(e.path);
-            var statusWidth = result != null ? 110 : 0;
+            var statusWidth = result != null ? 150 : 0;
             var name = Path.GetFileName(e.path);
             var exists = File.Exists(e.path);
             var size = exists ? $"  {new FileInfo(e.path).Length / 1048576.0:0.0} MB" : "  (見つかりません)";
@@ -194,6 +206,8 @@ namespace MonakaLabo.BatchImporter
                 var (label, color) = Status(result.status);
                 var old = GUI.color;
                 GUI.color = color;
+                var time = BatchImportRunner.FormatSeconds(BatchImportRunner.SecondsOf(result));
+                if (time.Length > 0) label += $"  {time}";
                 EditorGUI.LabelField(new Rect(r.xMax - statusWidth, r.y, statusWidth, r.height), new GUIContent(label, result.message), EditorStyles.miniBoldLabel);
                 GUI.color = old;
             }

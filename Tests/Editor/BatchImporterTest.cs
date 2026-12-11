@@ -102,6 +102,17 @@ static class BatchImporterTest
         Check(items.First(i => i.Name == "C").status == ImportStatus.Done && File.ReadAllText($"{Root}/C/c.txt") == "C1", $"C overwrites the changed file ({St("C")})");
         Check(items.First(i => i.Name == "Missing").status == ImportStatus.Failed, $"a missing file fails ({St("Missing")})");
 
+        var done = items.Where(i => i.status == ImportStatus.Done).ToList();
+        var laps = string.Join(", ", items.Select(i => $"{i.Name}={BatchImportRunner.FormatSeconds(i.seconds)}"));
+        Check(done.All(i => i.seconds > 0) && items.Where(i => i.status == ImportStatus.Failed).All(i => i.seconds < 0),
+            $"time: each imported package has its own time, failed ones have none ({laps})");
+        Check(BatchImportRunner.TotalSeconds >= done.Sum(i => i.seconds) && !BatchImportRunner.Running,
+            $"time: the total covers every package (total {BatchImportRunner.FormatSeconds(BatchImportRunner.TotalSeconds)})");
+        var b = items.First(i => i.Name == "B");
+        Check(b.seconds > items.First(i => i.Name == "A").seconds, "time: a package with a script includes its compile time");
+        Check(BatchImportRunner.FormatSeconds(12.34) == "12.3秒" && BatchImportRunner.FormatSeconds(65) == "1分05秒" && BatchImportRunner.FormatSeconds(3725) == "1時間02分05秒" && BatchImportRunner.FormatSeconds(-1) == "",
+            "time: format");
+
         AssetDatabase.DeleteAsset(Root);
         File.WriteAllText(Result, (ok ? "RESULT OK" : "RESULT FAIL") + "\n" + string.Join("\n", lines) + "\n");
     }
